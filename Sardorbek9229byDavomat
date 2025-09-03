@@ -1,0 +1,75 @@
+import telebot
+import datetime
+
+# Tokeningiz
+TOKEN = "8220411886:AAGy7FSLGzIgsjvfMuvzg_S6RG3AJJR5PS8"
+bot = telebot.TeleBot(TOKEN)
+
+# Sizning ID'ingiz (faqat siz yozib hisobot ko‘rasiz)
+ADMIN_ID = 6107347599  
+
+# Davomatlar
+davomat = {}
+
+# START
+@bot.message_handler(commands=['start'])
+def start(message):
+    markup = telebot.types.ReplyKeyboardMarkup(resize_keyboard=True)
+    if message.from_user.id == ADMIN_ID:
+        # Admin tugmalari
+        markup.add("/yoz", "/hisobot")
+    else:
+        # Oddiy foydalanuvchi tugmasi
+        markup.add("/malumot")
+    
+    bot.reply_to(
+        message,
+        "👋 Assalomu alaykum, botga xush kelibsiz!\n\n"
+        "🏫 Andijon viloyati Marhamat tumanidagi 2-maktabning 11-sinf o‘quvchilarining kundalik davomati:\n\n"
+        "📊 Axborot: sinfda jami 23 ta o‘quvchi mavjud.",
+        reply_markup=markup
+    )
+
+# YOZ – faqat admin
+@bot.message_handler(commands=['yoz'])
+def yoz(message):
+    if message.from_user.id != ADMIN_ID:
+        return bot.reply_to(message, "❌ Sizga ruxsat yo‘q.")
+    
+    try:
+        matn = message.text.split(" ", 1)[1]  # /yoz dan keyingi matn
+    except:
+        return bot.reply_to(message, "ℹ️ Foydalanish: /yoz Ism holat\nMasalan: /yoz Anvar keldi")
+    
+    bugun = datetime.date.today().strftime("%Y-%m-%d")
+    if bugun not in davomat:
+        davomat[bugun] = []
+    
+    davomat[bugun].append(matn)
+    bot.reply_to(message, f"✅ \"{matn}\" bugungi davomatga qo‘shildi.")
+
+# HISOBOT – faqat admin
+@bot.message_handler(commands=['hisobot'])
+def hisobot(message):
+    if message.from_user.id != ADMIN_ID:
+        return bot.reply_to(message, "❌ Sizga ruxsat yo‘q.")
+    
+    bugun = datetime.date.today().strftime("%Y-%m-%d")
+    if bugun in davomat and davomat[bugun]:
+        ro_yxat = "\n".join(davomat[bugun])
+        bot.reply_to(message, f"📋 {bugun} uchun davomat:\n\n{ro_yxat}")
+    else:
+        bot.reply_to(message, "❌ Bugun hali hech narsa yozilmagan.")
+
+# MALUMOT – faqat foydalanuvchilar
+@bot.message_handler(commands=['malumot'])
+def malumot(message):
+    bugun = datetime.date.today().strftime("%Y-%m-%d")
+    if bugun in davomat and davomat[bugun]:
+        ro_yxat = "\n".join(davomat[bugun])
+        bot.reply_to(message, f"📢 Bugungi davomat ({bugun}):\n\n{ro_yxat}")
+    else:
+        bot.reply_to(message, "ℹ️ Bugun uchun davomat hali kiritilmagan.")
+
+# Botni ishga tushirish
+bot.polling(none_stop=True)
